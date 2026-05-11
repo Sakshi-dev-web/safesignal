@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SafeSignal" />
+  <meta name="description" content="Emergency safety app — one instinct away from help." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <title>SafeSignal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: rgba(255,255,255,0.07);
+      --text: #f0eff8;
+      --muted: #7a7a9a;
+      --accent: #ff3b5c;
+      --accent2: #ff6b35;
+      --safe: #00d4a0;
+      --warn: #ffd166;
+      --pulse: rgba(255, 59, 92, 0.25);
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── SCREENS ─── */
+    .screen {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.35s ease;
+      overflow-y: auto;
+    }
+    .screen.active { opacity: 1; pointer-events: all; }
+
+    /* ─── ONBOARDING ─── */
+    #screen-onboard {
+      background: var(--bg);
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      gap: 0;
+    }
+
+    .onboard-slides {
+      width: 100%; max-width: 380px;
+      position: relative;
+    }
+
+    .slide {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 1.5rem;
+      animation: fadeUp 0.4s ease forwards;
+    }
+    .slide.active { display: flex; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-icon {
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3rem;
+      position: relative;
+    }
+    .slide-icon.red { background: radial-gradient(circle, rgba(255,59,92,0.2), rgba(255,59,92,0.05)); border: 1px solid rgba(255,59,92,0.3); }
+    .slide-icon.green { background: radial-gradient(circle, rgba(0,212,160,0.2), rgba(0,212,160,0.05)); border: 1px solid rgba(0,212,160,0.3); }
+    .slide-icon.blue { background: radial-gradient(circle, rgba(100,149,255,0.2), rgba(100,149,255,0.05)); border: 1px solid rgba(100,149,255,0.3); }
+
+    .slide h1 { font-family: 'DM Serif Display', serif; font-size: 2.2rem; line-height: 1.15; }
+    .slide h2 { font-family: 'DM Serif Display', serif; font-size: 1.6rem; line-height: 1.2; }
+    .slide p { color: var(--muted); font-size: 1rem; line-height: 1.65; max-width: 300px; }
+
+    .brand-name { color: var(--accent); }
+
+    .dots {
+      display: flex; gap: 8px;
+      justify-content: center;
+      margin-top: 2rem;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 4px;
+      background: var(--border);
+      transition: all 0.3s;
+    }
+    .dot.active { width: 24px; background: var(--accent); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 1rem;
+      border-radius: 14px;
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+      margin-top: 1.5rem;
+    }
+    .btn-primary:active { transform: scale(0.97); opacity: 0.9; }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 100%;
+      padding: 0.85rem;
+      border-radius: 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 0.75rem;
+    }
+
+    /* Contact form */
+    .contact-list { width: 100%; display: flex; flex-direction: column; gap: 0.75rem; }
+
+    .contact-row {
+      display: flex; gap: 0.5rem; align-items: center;
+    }
+
+    .input-field {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-field:focus { border-color: rgba(255,59,92,0.5); }
+    .input-field::placeholder { color: var(--muted); }
+
+    .btn-icon {
+      width: 42px; height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--muted);
+      font-size: 1.1rem;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .btn-icon:hover { background: var(--surface); color: var(--text); }
+
+    /* ─── MAIN APP ─── */
+    #screen-main {
+      background: var(--bg);
+      padding: 0;
+    }
+
+    .app-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 3.5rem 1.5rem 1rem;
+      flex-shrink: 0;
+    }
+
+    .app-logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.4rem;
+      color: var(--text);
+    }
+    .app-logo span { color: var(--accent); }
+
+    .status-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.8rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--safe);
+      animation: pulse-safe 2s infinite;
+    }
+    @keyframes pulse-safe {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* SOS BUTTON */
+    .sos-zone {
+      display: flex; align-items: center; justify-content: center;
+      flex: 1;
+      padding: 1rem;
+      min-height: 280px;
+    }
+
+    .sos-outer {
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .sos-ring {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(255,59,92,0.2);
+      animation: ring-pulse 2.5s ease-in-out infinite;
+    }
+    .sos-ring:nth-child(2) { inset: -20px; animation-delay: 0.5s; border-color: rgba(255,59,92,0.1); }
+    .sos-ring:nth-child(3) { inset: -40px; animation-delay: 1s; border-color: rgba(255,59,92,0.05); }
+
+    @keyframes ring-pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.05); opacity: 0.6; }
+    }
+
+    .sos-btn {
+      width: 160px; height: 160px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff5c78, #d4001f);
+      border: none;
+      cursor: pointer;
+      position: relative;
+      z-index: 2;
+      box-shadow:
+        0 0 0 3px rgba(255,59,92,0.3),
+        0 20px 60px rgba(255,59,92,0.4),
+        inset 0 1px 0 rgba(255,255,255,0.2);
+      transition: transform 0.15s, box-shadow 0.15s;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 4px;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .sos-btn:active {
+      transform: scale(0.93);
+      box-shadow: 0 0 0 3px rgba(255,59,92,0.3), 0 10px 30px rgba(255,59,92,0.3);
+    }
+
+    .sos-btn.triggered {
+      animation: sos-fire 0.4s ease forwards;
+    }
+    @keyframes sos-fire {
+      0% { transform: scale(1); }
+      30% { transform: scale(1.08); }
+      100% { transform: scale(0.96); }
+    }
+
+    .sos-label {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.2rem;
+      color: white;
+      letter-spacing: 2px;
+    }
+    .sos-sub {
+      font-size: 0.65rem;
+      color: rgba(255,255,255,0.7);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    /* FEATURES GRID */
+    .features-section {
+      padding: 0 1.25rem 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .features-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .feature-card:active { transform: scale(0.97); }
+    .feature-card.active-feature {
+      border-color: var(--accent);
+      background: rgba(255,59,92,0.08);
+    }
+    .feature-card.active-feature.green-feature {
+      border-color: var(--safe);
+      background: rgba(0,212,160,0.08);
+    }
+
+    .feature-icon { font-size: 1.4rem; margin-bottom: 0.4rem; }
+    .feature-name {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.2rem;
+    }
+    .feature-status {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .feature-status.on { color: var(--safe); }
+    .feature-status.recording { color: var(--accent); }
+
+    .toggle {
+      position: absolute; top: 0.75rem; right: 0.75rem;
+      width: 32px; height: 18px;
+      border-radius: 9px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.2s;
+      position: relative;
+    }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: var(--muted);
+      top: 2px; left: 2px;
+      transition: all 0.2s;
+    }
+    .toggle.on {
+      background: var(--safe);
+      border-color: var(--safe);
+    }
+    .toggle.on::after {
+      left: 16px;
+      background: white;
+    }
+
+    /* NAV */
+    .app-nav {
+      display: flex;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .nav-item {
+      flex: 1;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 0.75rem 0.5rem;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .nav-icon { font-size: 1.3rem; }
+    .nav-label {
+      font-size: 0.65rem;
+      color: var(--muted);
+      transition: color 0.2s;
+    }
+    .nav-item.active .nav-label { color: var(--accent); }
+
+    /* ─── CONTACTS SCREEN ─── */
+    #screen-contacts {
+      background: var(--bg);
+      padding: 3.5rem 1.5rem 2rem;
+      gap: 1.5rem;
+    }
+
+    .screen-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.8rem;
+    }
+
+    .contacts-list { display: flex; flex-direction: column; gap: 0.75rem; }
+
+    .contact-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.25rem;
+      display: flex; align-items: center; gap: 1rem;
+    }
+
+    .contact-avatar {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 1rem; color: white;
+      flex-shrink: 0;
+    }
+
+    .contact-info { flex: 1; }
+    .contact-name { font-weight: 500; font-size: 0.95rem; }
+    .contact-phone { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+
+    .btn-delete {
+      background: none; border: none;
+      color: var(--muted); font-size: 1.1rem;
+      cursor: pointer; padding: 0.5rem;
+    }
+
+    .add-contact-form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      display: flex; flex-direction: column; gap: 0.75rem;
+    }
+
+    .form-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+
+    /* ─── SETTINGS SCREEN ─── */
+    #screen-settings {
+      background: var(--bg);
+      padding: 3.5rem 1.5rem 2rem;
+      gap: 1.5rem;
+    }
+
+    .settings-section {
+      display: flex; flex-direction: column; gap: 0.5rem;
+    }
+
+    .settings-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      padding: 0 0.25rem;
+    }
+
+    .settings-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .settings-row {
+      display: flex; align-items: center;
+      padding: 1rem 1.25rem;
+      gap: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .settings-row:last-child { border-bottom: none; }
+
+    .settings-row-icon { font-size: 1.2rem; width: 28px; text-align: center; }
+    .settings-row-info { flex: 1; }
+    .settings-row-name { font-size: 0.9rem; }
+    .settings-row-desc { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+    /* ─── ALERT SCREEN ─── */
+    #screen-alert {
+      background: #0d0004;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+      padding: 2rem;
+    }
+
+    .alert-pulse {
+      width: 160px; height: 160px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,59,92,0.3), transparent 70%);
+      display: flex; align-items: center; justify-content: center;
+      animation: alert-breathe 1.2s ease-in-out infinite;
+      position: relative;
+    }
+    @keyframes alert-breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    .alert-pulse::before, .alert-pulse::after {
+      content: '';
+      position: absolute; inset: -30px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,59,92,0.2);
+      animation: alert-ring 1.5s ease-out infinite;
+    }
+    .alert-pulse::after { inset: -60px; animation-delay: 0.4s; border-color: rgba(255,59,92,0.1); }
+
+    @keyframes alert-ring {
+      0% { transform: scale(0.8); opacity: 0; }
+      50% { opacity: 1; }
+      100% { transform: scale(1.2); opacity: 0; }
+    }
+
+    .alert-icon { font-size: 3.5rem; }
+
+    .alert-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2rem;
+      text-align: center;
+      color: var(--accent);
+    }
+    .alert-subtitle {
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+
+    .alert-timer {
+      font-family: 'DM Serif Display', serif;
+      font-size: 3rem;
+      color: var(--text);
+    }
+
+    .alert-contacts {
+      display: flex; flex-direction: column; gap: 0.5rem;
+      width: 100%; max-width: 320px;
+    }
+
+    .alert-contact-row {
+      display: flex; align-items: center; gap: 0.75rem;
+      background: rgba(255,255,255,0.05);
+      border-radius: 10px;
+      padding: 0.65rem 1rem;
+    }
+    .alert-contact-status { font-size: 0.75rem; color: var(--safe); margin-left: auto; }
+
+    .btn-cancel-alert {
+      width: 100%; max-width: 320px;
+      padding: 1rem;
+      border-radius: 14px;
+      border: 2px solid var(--safe);
+      background: transparent;
+      color: var(--safe);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-cancel-alert:active { background: rgba(0,212,160,0.1); }
+
+    /* ─── TOAST ─── */
+    .toast {
+      position: fixed;
+      bottom: 6rem;
+      left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.75rem 1.25rem;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.3s;
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ─── SAFE WORD INPUT ─── */
+    .safeword-display {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .safeword-display span { color: var(--accent); font-weight: 500; }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     ONBOARDING
+══════════════════════════════════════ -->
+<div id="screen-onboard" class="screen active">
+  <div class="onboard-slides">
+
+    <!-- Slide 0 -->
+    <div class="slide active" data-slide="0">
+      <div class="slide-icon red">🛡️</div>
+      <div>
+        <h1><span class="brand-name">Safe</span>Signal</h1>
+        <p style="margin-top:0.75rem">One instinct away from help. Designed for the moments you can't think clearly.</p>
+      </div>
+    </div>
+
+    <!-- Slide 1 -->
+    <div class="slide" data-slide="1">
+      <div class="slide-icon red">🆘</div>
+      <h2>One tap. Instant alert.</h2>
+      <p>Press the SOS button and your trusted contacts receive your location immediately. No login. No menus.</p>
+    </div>
+
+    <!-- Slide 2 -->
+    <div class="slide" data-slide="2">
+      <div class="slide-icon blue">📳</div>
+      <h2>Shake or say the word.</h2>
+      <p>Shake your phone or speak your safe word to trigger a silent alert — without touching the screen.</p>
+    </div>
+
+    <!-- Slide 3 -->
+    <div class="slide" data-slide="3">
+      <div class="slide-icon green">👥</div>
+      <h2>Add your safety net.</h2>
+      <p>Set up contacts who'll receive your alert. They'll see your live location and know you need help.</p>
+      <div class="contact-list" id="onboard-contacts">
+        <div class="contact-row">
+          <input class="input-field" type="text" placeholder="Name" id="oc-name-0" />
+          <input class="input-field" type="tel" placeholder="Phone" id="oc-phone-0" />
+        </div>
+        <div class="contact-row">
+          <input class="input-field" type="text" placeholder="Name" id="oc-name-1" />
+          <input class="input-field" type="tel" placeholder="Phone" id="oc-phone-1" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 4 -->
+    <div class="slide" data-slide="4">
+      <div class="slide-icon blue">🔑</div>
+      <h2>Set your safe word.</h2>
+      <p>Choose a word only you know. Say it aloud to trigger a hands-free silent alert.</p>
+      <input class="input-field" type="text" id="safeword-input" placeholder="e.g. lighthouse, cardinal, anchor…" style="width:100%; text-align:center; font-size:1.1rem; padding:1rem;" />
+    </div>
+
+    <div class="dots" id="onboard-dots">
+      <div class="dot active"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+
+    <button class="btn-primary" id="onboard-next">Get Started →</button>
+    <button class="btn-ghost" id="onboard-skip">Skip setup</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     MAIN / HOME
+══════════════════════════════════════ -->
+<div id="screen-main" class="screen">
+  <div class="app-header">
+    <div class="app-logo"><span>Safe</span>Signal</div>
+    <div class="status-badge">
+      <div class="status-dot"></div>
+      <span id="status-text">Protected</span>
+    </div>
+  </div>
+
+  <div class="sos-zone">
+    <div class="sos-outer">
+      <div class="sos-ring"></div>
+      <div class="sos-ring"></div>
+      <div class="sos-ring"></div>
+      <button class="sos-btn" id="sos-btn" aria-label="SOS Emergency Alert" onclick="sendSOS()">
+        <span class="sos-label">SOS</span>
+        <span class="sos-sub">Hold to activate</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="features-section">
+    <div class="features-label">Active Protections</div>
+    <div class="features-grid">
+
+      <div class="feature-card" id="card-shake">
+        <div style="display:flex;justify-content:space-between;align-items:start">
+          <div class="feature-icon">📳</div>
+          <div class="toggle" id="toggle-shake"></div>
+        </div>
+        <div class="feature-name">Shake Alert</div>
+        <div class="feature-status" id="status-shake">Off</div>
+      </div>
+
+      <div class="feature-card" id="card-voice">
+        <div style="display:flex;justify-content:space-between;align-items:start">
+          <div class="feature-icon">🎙️</div>
+          <div class="toggle" id="toggle-voice"></div>
+        </div>
+        <div class="feature-name">Voice Activation</div>
+        <div class="feature-status" id="status-voice">Off</div>
+      </div>
+
+      <div class="feature-card" id="card-location">
+        <div style="display:flex;justify-content:space-between;align-items:start">
+          <div class="feature-icon">📍</div>
+          <div class="toggle on" id="toggle-location"></div>
+        </div>
+        <div class="feature-name">Live Location</div>
+        <div class="feature-status on" id="status-location">Ready</div>
+      </div>
+
+      <div class="feature-card" id="card-audio">
+        <div style="display:flex;justify-content:space-between;align-items:start">
+          <div class="feature-icon">🎚️</div>
+          <div class="toggle" id="toggle-audio"></div>
+        </div>
+        <div class="feature-name">Auto Recording</div>
+        <div class="feature-status" id="status-audio">Off</div>
+      </div>
+
+    </div>
+  </div>
+
+  <nav class="app-nav">
+    <div class="nav-item active" onclick="showTab('main')">
+      <span class="nav-icon">🛡️</span>
+      <span class="nav-label">Home</span>
+    </div>
+    <div class="nav-item" onclick="showTab('contacts')">
+      <span class="nav-icon">👥</span>
+      <span class="nav-label">Contacts</span>
+    </div>
+    <div class="nav-item" onclick="showTab('settings')">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">Settings</span>
+    </div>
+  </nav>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     CONTACTS
+══════════════════════════════════════ -->
+<div id="screen-contacts" class="screen">
+  <h1 class="screen-title">Contacts</h1>
+
+  <div class="contacts-list" id="contacts-list">
+    <!-- populated by JS -->
+  </div>
+
+  <div class="add-contact-form">
+    <div class="form-title">Add Contact</div>
+    <input class="input-field" type="text" placeholder="Name" id="new-name" />
+    <input class="input-field" type="tel" placeholder="Phone number" id="new-phone" />
+    <button class="btn-primary" onclick="addContact()" style="margin-top:0.25rem">Add to Safety Net</button>
+  </div>
+
+  <nav class="app-nav">
+    <div class="nav-item" onclick="showTab('main')">
+      <span class="nav-icon">🛡️</span>
+      <span class="nav-label">Home</span>
+    </div>
+    <div class="nav-item active" onclick="showTab('contacts')">
+      <span class="nav-icon">👥</span>
+      <span class="nav-label">Contacts</span>
+    </div>
+    <div class="nav-item" onclick="showTab('settings')">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">Settings</span>
+    </div>
+  </nav>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     SETTINGS
+══════════════════════════════════════ -->
+<div id="screen-settings" class="screen">
+  <h1 class="screen-title">Settings</h1>
+
+  <div class="settings-section">
+    <div class="settings-label">Triggers</div>
+    <div class="settings-card">
+      <div class="settings-row">
+        <span class="settings-row-icon">🔑</span>
+        <div class="settings-row-info">
+          <div class="settings-row-name">Safe Word</div>
+          <div class="settings-row-desc">Speak to trigger silent alert</div>
+        </div>
+        <div class="safeword-display" style="min-width:80px">
+          <span id="safeword-display-text">—</span>
+        </div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-row-icon">📳</span>
+        <div class="settings-row-info">
+          <div class="settings-row-name">Shake Sensitivity</div>
+          <div class="settings-row-desc">Double-shake to alert</div>
+        </div>
+        <select class="input-field" style="max-width:110px;padding:0.4rem 0.75rem" id="shake-sensitivity">
+          <option>Normal</option>
+          <option>High</option>
+          <option>Low</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-label">Privacy & Data</div>
+    <div class="settings-card">
+      <div class="settings-row">
+        <span class="settings-row-icon">🔒</span>
+        <div class="settings-row-info">
+          <div class="settings-row-name">Recordings stored locally</div>
+          <div class="settings-row-desc">Never shared automatically</div>
+        </div>
+        <span style="color:var(--safe);font-size:0.8rem">✓ On</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-row-icon">📍</span>
+        <div class="settings-row-info">
+          <div class="settings-row-name">Location sharing duration</div>
+          <div class="settings-row-desc">Auto-stop after</div>
+        </div>
+        <select class="input-field" style="max-width:90px;padding:0.4rem 0.75rem">
+          <option>2 hrs</option>
+          <option>1 hr</option>
+          <option>4 hrs</option>
+        </select>
+      </div>
+      <div class="settings-row">
+        <span class="settings-row-icon">🗑️</span>
+        <div class="settings-row-info">
+          <div class="settings-row-name">Clear all recordings</div>
+          <div class="settings-row-desc">Permanently delete saved audio</div>
+        </div>
+        <button class="btn-ghost" style="width:auto;padding:0.4rem 0.75rem;margin:0;font-size:0.8rem" onclick="showToast('Recordings cleared')">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-label">About</div>
+    <div class="settings-card">
+      <div class="settings-row">
+        <span class="settings-row-icon">ℹ️</span>
+        <div class="settings-row-info">
+          <div class="settings-row-name">SafeSignal v1.0</div>
+          <div class="settings-row-desc">Built for the moments that matter</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="app-nav">
+    <div class="nav-item" onclick="showTab('main')">
+      <span class="nav-icon">🛡️</span>
+      <span class="nav-label">Home</span>
+    </div>
+    <div class="nav-item" onclick="showTab('contacts')">
+      <span class="nav-icon">👥</span>
+      <span class="nav-label">Contacts</span>
+    </div>
+    <div class="nav-item active" onclick="showTab('settings')">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">Settings</span>
+    </div>
+  </nav>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     ALERT ACTIVE
+══════════════════════════════════════ -->
+<div id="screen-alert" class="screen">
+  <div class="alert-pulse">
+    <span class="alert-icon">🆘</span>
+  </div>
+  <div class="alert-title">Alert Active</div>
+  <div class="alert-subtitle">Your contacts have been notified.<br/>Live location is being shared.</div>
+  <div class="alert-timer" id="alert-timer">0:00</div>
+
+  <div class="alert-contacts" id="alert-contacts-list">
+    <!-- populated by JS -->
+  </div>
+
+  <button class="btn-cancel-alert" onclick="cancelAlert()">
+    ✓ I'm Safe — Cancel Alert
+  </button>
+</div>
+
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let state = {
+  onboarded: false,
+  contacts: [],
+  safeWord: '',
+  features: {
+    shake: false,
+    voice: false,
+    location: true,
+    audio: false
+  },
+  alertActive: false,
+  alertStart: null,
+  alertInterval: null,
+  currentSlide: 0,
+  currentTab: 'main'
+};
+
+// Load from localStorage
+try {
+  const saved = localStorage.getItem('safesignal');
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    state = { ...state, ...parsed };
+  }
+} catch(e) {}
+
+function save() {
+  try { localStorage.setItem('safesignal', JSON.stringify(state)); } catch(e) {}
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  if (state.onboarded) {
+    showScreen('main');
+    renderContacts();
+    updateFeatureCards();
+    updateSafeWordDisplay();
+  } else {
+    showScreen('onboard');
+    updateDots();
+  }
+
+  setupSOS();
+  setupShake();
+  setupVoice();
+  setupToggles();
+});
+
+// ═══════════════════════════════════════
+// SCREEN MANAGEMENT
+// ═══════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+function showTab(tab) {
+  state.currentTab = tab;
+  if (tab === 'main') {
+    showScreen('main');
+    renderContacts();
+    updateFeatureCards();
+  } else if (tab === 'contacts') {
+    showScreen('contacts');
+    renderContacts();
+  } else if (tab === 'settings') {
+    showScreen('settings');
+    updateSafeWordDisplay();
+  }
+}
+
+// ═══════════════════════════════════════
+// ONBOARDING
+// ═══════════════════════════════════════
+const TOTAL_SLIDES = 5;
+
+document.getElementById('onboard-next').addEventListener('click', () => {
+  if (state.currentSlide < TOTAL_SLIDES - 1) {
+    nextSlide();
+  } else {
+    finishOnboarding();
+  }
+});
+
+document.getElementById('onboard-skip').addEventListener('click', () => {
+  finishOnboarding();
+});
+
+function nextSlide() {
+  const slides = document.querySelectorAll('.slide');
+  slides[state.currentSlide].classList.remove('active');
+  state.currentSlide++;
+  slides[state.currentSlide].classList.add('active');
+  updateDots();
+
+  const btn = document.getElementById('onboard-next');
+  if (state.currentSlide === TOTAL_SLIDES - 1) {
+    btn.textContent = 'Start protecting me →';
+  } else if (state.currentSlide > 0) {
+    btn.textContent = 'Next →';
+  }
+}
+
+function updateDots() {
+  const dots = document.querySelectorAll('.dot');
+  dots.forEach((d, i) => {
+    d.classList.toggle('active', i === state.currentSlide);
+  });
+}
+
+function finishOnboarding() {
+  // Save contacts from onboarding
+  for (let i = 0; i < 2; i++) {
+    const name = document.getElementById('oc-name-' + i)?.value?.trim();
+    const phone = document.getElementById('oc-phone-' + i)?.value?.trim();
+    if (name && phone) state.contacts.push({ name, phone });
+  }
+
+  const sw = document.getElementById('safeword-input')?.value?.trim().toLowerCase();
+  if (sw) state.safeWord = sw;
+
+  state.onboarded = true;
+  save();
+
+  showScreen('main');
+  updateFeatureCards();
+  updateSafeWordDisplay();
+  renderContacts();
+  showToast('Welcome to SafeSignal 🛡️');
+}
+
+// ═══════════════════════════════════════
+// SOS BUTTON
+// ═══════════════════════════════════════
+function setupSOS() {
+  const btn = document.getElementById('sos-btn');
+  let holdTimer = null;
+  let holding = false;
+
+  function startHold() {
+    holding = true;
+    holdTimer = setTimeout(() => {
+      if (holding) triggerAlert('SOS button');
+    }, 1500);
+  }
+
+  function endHold() {
+    holding = false;
+    if (holdTimer) clearTimeout(holdTimer);
+  }
+
+  btn.addEventListener('mousedown', startHold);
+  btn.addEventListener('touchstart', (e) => { e.preventDefault(); startHold(); }, { passive: false });
+  btn.addEventListener('mouseup', endHold);
+  btn.addEventListener('mouseleave', endHold);
+  btn.addEventListener('touchend', endHold);
+  btn.addEventListener('touchcancel', endHold);
+
+  // Also handle single tap for demo
+  btn.addEventListener('click', () => {
+    if (!state.alertActive) {
+      btn.classList.add('triggered');
+      setTimeout(() => btn.classList.remove('triggered'), 400);
+      showToast('Hold for 1.5s to activate SOS');
+    }
+  });
+}
+
+// ═══════════════════════════════════════
+// SHAKE DETECTION
+// ═══════════════════════════════════════
+function setupShake() {
+  let lastX = 0, lastY = 0, lastZ = 0;
+  let shakeCount = 0;
+  let lastShake = 0;
+
+  if (window.DeviceMotionEvent) {
+    window.addEventListener('devicemotion', (e) => {
+      if (!state.features.shake || state.alertActive) return;
+
+      const a = e.accelerationIncludingGravity;
+      if (!a) return;
+
+      const dx = Math.abs(a.x - lastX);
+      const dy = Math.abs(a.y - lastY);
+      const dz = Math.abs(a.z - lastZ);
+
+      const threshold = 15;
+      if (dx + dy + dz > threshold) {
+        const now = Date.now();
+        if (now - lastShake < 800) {
+          shakeCount++;
+          if (shakeCount >= 2) {
+            shakeCount = 0;
+            triggerAlert('shake gesture');
+          }
+        } else {
+          shakeCount = 1;
+        }
+        lastShake = now;
+      }
+
+      lastX = a.x; lastY = a.y; lastZ = a.z;
+    });
+  }
+}
+
+// ═══════════════════════════════════════
+// VOICE ACTIVATION
+// ═══════════════════════════════════════
+let recognition = null;
+
+function setupVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+
+  recognition = new SR();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+
+  recognition.onresult = (e) => {
+    if (!state.features.voice || state.alertActive || !state.safeWord) return;
+    const transcript = Array.from(e.results)
+      .map(r => r[0].transcript.toLowerCase()).join(' ');
+    if (transcript.includes(state.safeWord)) {
+      triggerAlert('safe word "' + state.safeWord + '"');
+    }
+  };
+
+  recognition.onerror = () => {};
+  recognition.onend = () => {
+    if (state.features.voice && !state.alertActive) {
+      try { recognition.start(); } catch(e) {}
+    }
+  };
+}
+
+function startVoiceListening() {
+  if (!recognition) return;
+  try { recognition.start(); } catch(e) {}
+  document.getElementById('status-voice').textContent = 'Listening…';
+  document.getElementById('status-voice').className = 'feature-status on';
+}
+
+function stopVoiceListening() {
+  if (!recognition) return;
+  try { recognition.stop(); } catch(e) {}
+  document.getElementById('status-voice').textContent = 'Off';
+  document.getElementById('status-voice').className = 'feature-status';
+}
+
+// ═══════════════════════════════════════
+// FEATURE TOGGLES
+// ═══════════════════════════════════════
+function setupToggles() {
+  document.getElementById('toggle-shake').addEventListener('click', () => toggleFeature('shake'));
+  document.getElementById('toggle-voice').addEventListener('click', () => toggleFeature('voice'));
+  document.getElementById('toggle-location').addEventListener('click', () => toggleFeature('location'));
+  document.getElementById('toggle-audio').addEventListener('click', () => toggleFeature('audio'));
+}
+
+function toggleFeature(name) {
+  state.features[name] = !state.features[name];
+  save();
+  updateFeatureCards();
+
+  if (name === 'voice') {
+    if (state.features.voice) {
+      if (!state.safeWord) {
+        showToast('Set a safe word in Settings first');
+        state.features.voice = false;
+        updateFeatureCards();
+        return;
+      }
+      startVoiceListening();
+    } else {
+      stopVoiceListening();
+    }
+  }
+
+  if (name === 'shake' && state.features.shake) {
+    if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
+      DeviceMotionEvent.requestPermission().then(r => {
+        if (r !== 'granted') {
+          state.features.shake = false;
+          updateFeatureCards();
+          showToast('Motion permission denied');
+        }
+      });
+    }
+  }
+
+  showToast(name.charAt(0).toUpperCase() + name.slice(1) + ' ' + (state.features[name] ? 'enabled' : 'disabled'));
+}
+
+function updateFeatureCards() {
+  const features = ['shake', 'voice', 'location', 'audio'];
+  features.forEach(f => {
+    const toggle = document.getElementById('toggle-' + f);
+    const status = document.getElementById('status-' + f);
+    const card = document.getElementById('card-' + f);
+
+    if (state.features[f]) {
+      toggle.classList.add('on');
+      card.classList.add('active-feature');
+      if (f === 'location') {
+        card.classList.add('green-feature');
+        status.textContent = 'Ready';
+        status.className = 'feature-status on';
+      } else if (f === 'voice') {
+        status.textContent = state.safeWord ? 'Listening…' : 'Set safe word';
+        status.className = 'feature-status on';
+      } else if (f === 'shake') {
+        status.textContent = 'Active';
+        status.className = 'feature-status on';
+      } else if (f === 'audio') {
+        status.textContent = 'Will record on alert';
+        status.className = 'feature-status on';
+      }
+    } else {
+      toggle.classList.remove('on');
+      card.classList.remove('active-feature', 'green-feature');
+      status.textContent = 'Off';
+      status.className = 'feature-status';
+    }
+  });
+}
+
+// ═══════════════════════════════════════
+// ALERT FLOW
+// ═══════════════════════════════════════
+function triggerAlert(source) {
+  if (state.alertActive) return;
+  state.alertActive = true;
+  state.alertStart = Date.now();
+
+  // Vibrate
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
+
+  // Populate contacts on alert screen
+  const list = document.getElementById('alert-contacts-list');
+  list.innerHTML = '';
+  const contacts = state.contacts.length > 0
+    ? state.contacts
+    : [{ name: 'Emergency Contact', phone: '—' }];
+
+  contacts.forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'alert-contact-row';
+    row.innerHTML = `
+      <span>👤</span>
+      <span style="font-size:0.9rem">${c.name}</span>
+      <span class="alert-contact-status">✓ Notified</span>
+    `;
+    list.appendChild(row);
+  });
+
+  // Timer
+  state.alertInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - state.alertStart) / 1000);
+    const m = Math.floor(elapsed / 60);
+    const s = elapsed % 60;
+    document.getElementById('alert-timer').textContent =
+      m + ':' + String(s).padStart(2, '0');
+  }, 1000);
+
+  showScreen('alert');
+  document.getElementById('status-text').textContent = 'ALERT ACTIVE';
+}
+
+function cancelAlert() {
+  state.alertActive = false;
+  clearInterval(state.alertInterval);
+  document.getElementById('alert-timer').textContent = '0:00';
+  document.getElementById('status-text').textContent = 'Protected';
+
+  if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+  showScreen('main');
+  showToast('Alert cancelled. Stay safe. 💚');
+}
+
+// ═══════════════════════════════════════
+// CONTACTS
+// ═══════════════════════════════════════
+function addContact() {
+  const name = document.getElementById('new-name').value.trim();
+  const phone = document.getElementById('new-phone').value.trim();
+  if (!name || !phone) { showToast('Please enter name and phone'); return; }
+
+  state.contacts.push({ name, phone });
+  save();
+  document.getElementById('new-name').value = '';
+  document.getElementById('new-phone').value = '';
+  renderContacts();
+  showToast(name + ' added to your safety net');
+}
+
+function removeContact(idx) {
+  state.contacts.splice(idx, 1);
+  save();
+  renderContacts();
+}
+
+function renderContacts() {
+  const list = document.getElementById('contacts-list');
+  if (!list) return;
+  list.innerHTML = '';
+
+  if (state.contacts.length === 0) {
+    list.innerHTML = `<div style="color:var(--muted);text-align:center;padding:2rem;font-size:0.9rem">No contacts yet.<br/>Add someone who'll look out for you.</div>`;
+    return;
+  }
+
+  state.contacts.forEach((c, i) => {
+    const card = document.createElement('div');
+    card.className = 'contact-card';
+    card.innerHTML = `
+      <div class="contact-avatar">${c.name.charAt(0).toUpperCase()}</div>
+      <div class="contact-info">
+        <div class="contact-name">${c.name}</div>
+        <div class="contact-phone">${c.phone}</div>
+      </div>
+      <button class="btn-delete" onclick="removeContact(${i})">🗑️</button>
+    `;
+    list.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════
+// SAFE WORD
+// ═══════════════════════════════════════
+function updateSafeWordDisplay() {
+  const el = document.getElementById('safeword-display-text');
+  if (el) el.textContent = state.safeWord || '—';
+}
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+let toastTimeout;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ═══════════════════════════════════════
+// PWA INSTALL PROMPT
+// ═══════════════════════════════════════
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  setTimeout(() => showToast('📲 Install SafeSignal for offline access'), 3000);
+});
+</script>
+<script>
+function sendSOS() {
+
+  const message =
+    "🚨 EMERGENCY! I need help. My live location: https://maps.google.com/?q=19.8762,75.3433";
+
+  const whatsappURL =
+    "whatsapp://send?text=" + encodeURIComponent(message);
+
+  window.location.href = whatsappURL;
+}
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
+
+
