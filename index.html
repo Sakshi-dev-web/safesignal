@@ -702,7 +702,9 @@
       <div class="sos-ring"></div>
       <div class="sos-ring"></div>
       <div class="sos-ring"></div>
+
       <button class="sos-btn" id="sos-btn" aria-label="SOS Emergency Alert" onclick="sendSOS()">
+      <button class="sos-btn" id="sos-btn" aria-label="SOS Emergency Alert">
         <span class="sos-label">SOS</span>
         <span class="sos-sub">Hold to activate</span>
       </button>
@@ -1391,6 +1393,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
   setTimeout(() => showToast('📲 Install SafeSignal for offline access'), 3000);
 });
 </script>
+
 <script>
 function sendSOS() {
 
@@ -1403,6 +1406,9 @@ function sendSOS() {
   window.location.href = whatsappURL;
 }
 </script>
+</body>
+</html>
+
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
